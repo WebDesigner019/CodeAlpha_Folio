@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Folio — Independent print shop</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/shop.js"></script>
+  </head>
+  <body id="top">
+    <header class="row wrap">
+      <a class="logo" href="#top" aria-label="Folio home"><span>✳</span>folio</a>
+      <nav class="row">
+        <a href="#shop" data-do="reset">Shop prints</a><button data-do="guide">Size guide</button
+        ><button data-do="about">Our studio</button>
+      </nav>
+      <div class="row actions">
+        <button data-do="saved" aria-label="Saved prints"><i data-lucide="heart"></i></button
+        ><button data-do="account" aria-label="My account">
+          <i data-lucide="user-round"></i><span id="account"></span></button
+        ><button data-do="bag" class="bag">
+          <i data-lucide="shopping-bag"></i> Bag <b id="count">0</b>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="hero" aria-label="Featured print"></section>
+      <section id="shop">
+        <div class="row headline">
+          <h2>The print shop</h2>
+          <div class="row tools">
+            <label class="row"
+              ><i data-lucide="search"></i
+              ><input
+                type="search"
+                placeholder="Search prints"
+                maxlength="80"
+                aria-label="Search prints"
+            /></label>
+            <select aria-label="Sort prints">
+              <option value="0">Featured</option>
+              <option value="1">Price ↑</option>
+              <option value="-1">Price ↓</option>
+            </select>
+          </div>
+        </div>
+        <div class="row filters" id="filters"></div>
+        <div id="grid"></div>
+      </section>
+    </main>
+    <footer class="wrap row">
+      <strong>✳ folio</strong>
+      <button data-do="about">Our studio</button>
+      <button data-do="guide">Size guide</button>
+      <button data-do="delivery">Delivery &amp; payment</button>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+    <dialog aria-labelledby="title"></dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>
