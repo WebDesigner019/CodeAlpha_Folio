@@ -1,8 +1,10 @@
 # Folio
 
-Folio is an online shop for 20 original art prints. Shoppers can compare paper sizes and prices side by side, save favorites, and place a pay-on-delivery order. The studio manages preparation, dispatch, and returns from a separate command-line tool.
+[![Watch Folio from print selection to checkout (0:35)](docs/walkthrough-cover.png)](https://cdn.jsdelivr.net/gh/WebDesigner019/CodeAlpha_Folio@7a210c8/docs/walkthrough.mp4)
 
-![Folio’s Riviera feature and print collection](docs/desktop.png)
+**[▶ Watch the walkthrough · 0:35](https://cdn.jsdelivr.net/gh/WebDesigner019/CodeAlpha_Folio@7a210c8/docs/walkthrough.mp4)** &nbsp; · &nbsp; [MP4 in this repository](docs/walkthrough.mp4) &nbsp; · &nbsp; [Desktop screenshot](docs/desktop.png)
+
+Folio is an online shop for 20 original art prints. Shoppers can compare paper sizes and prices side by side, save favorites, and place a pay-on-delivery order. The studio manages preparation, dispatch, and returns from a separate command-line tool.
 
 [Collection](docs/catalog.png) · [Print sizes](docs/detail.png) · [Checkout](docs/checkout.png) · [Order history](docs/orders.png) · [Mobile storefront](docs/mobile.png) · [Mobile checkout](docs/mobile-checkout.png)
 
