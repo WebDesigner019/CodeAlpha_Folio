@@ -1,88 +1,86 @@
 # Folio
 
-An independent art-print storefront built for CodeAlpha Full Stack Development, Task 1.
+Folio is an online shop for 20 original art prints. Shoppers can compare paper sizes and prices side by side, save favorites, and place a pay-on-delivery order. The studio manages preparation, dispatch, and returns from a separate command-line tool.
 
-![Folio storefront](docs/desktop.png)
+![Folio’s Riviera feature and print collection](docs/desktop.png)
 
-## Try the store
+[Collection](docs/catalog.png) · [Print sizes](docs/detail.png) · [Checkout](docs/checkout.png) · [Order history](docs/orders.png) · [Mobile storefront](docs/mobile.png) · [Mobile checkout](docs/mobile-checkout.png)
 
-Use Node.js 22.16 or newer with npm. The local database initializes on first start. Node versions that label SQLite experimental may print a warning.
+## How checkout works
+
+A customer orders two A3 copies of *Riviera*. The catalog price is $38 per print, and the A3 size adds $14. The correct total is **2 × ($38 + $14) = $104**.
+
+The [checkout integration test](test.js) sends a price of zero for those prints, then repeats the request. It checks that the total is $104 both times and that the customer has exactly one order.
+
+Three decisions in the [order handler](server.js) make that possible.
+
+1. **The server calculates the price.** It checks the product ID, size, and quantity, reads the base price from SQLite, and applies the size adjustment. It rejects repeated product-size pairs and quantities outside 1–10.
+2. **Each checkout has a request ID.** An account and request ID uniquely identify an order. If the browser retries with that same ID, the server returns the original order number and total. A new ID represents a new purchase.
+3. **The order and its items commit together.** Each line stores the print name, size, unit price, and quantity at purchase time. A later catalog price change leaves existing receipts intact.
+
+## Technology and architecture
+
+| Layer | Implementation | Responsibility |
+| --- | --- | --- |
+| Storefront | HTML, CSS, JavaScript ES modules | [Product links, search, category filters, zoom, size selection, and checkout](public/shop.js) |
+| Browser storage | localStorage | Keeps the bag and favorites on the current browser profile across visits |
+| HTTP API | Node.js, Express 5 | [Catalog, order placement, account-scoped history, and cancellation](server.js) |
+| Persistence | SQLite via node:sqlite | Products, accounts, sessions, orders, and order lines with foreign keys and transactions |
+| Identity | Node crypto and HTTP-only cookies | [Salted scrypt password hashes, session token digests, and request validation](core.js) |
+| Artwork and type | SVG, Lucide, Fraunces, DM Sans | [Reproducible illustrations](prints.mjs), a [local icon sprite](icons.mjs), and locally served fonts |
+| Verification | node:test, node:assert, fetch | [HTTP integration tests](test.js) against an isolated in-memory database |
+
+The bag and favorites belong to the browser profile, so people sharing a device share those selections. Order history belongs to the signed-in account. The cancellation query checks both the owner and the current order status.
+
+## Order lifecycle
+
+| Status | What happens next |
+| --- | --- |
+| Received | The studio can begin preparation. The customer or studio can cancel. |
+| Preparing | The studio can dispatch or cancel the order. |
+| Dispatched | The studio records delivery or a return. |
+| Delivered, Returned, Cancelled | The order is closed. |
+
+Prices are in US dollars and include shipping. The studio handles fulfillment and collects payment on delivery. Folio does not collect card details or arrange a carrier pickup.
+
+## Run locally
+
+Use Node.js 22.16 or later and npm. The repository pins Node 24. SQLite initializes and seeds the catalog on first start.
 
 ```sh
 npm ci
+npm test
 npm start
 ```
 
-Open [Folio on port 4311](http://127.0.0.1:4311). No cloud service, payment credentials or environment file is needed. For local review use fictional delivery details and a unique password.
+Open [Folio](http://127.0.0.1:4311). The default database is `folio.sqlite`. Set `DB_PATH` to choose another file and `PORT` to change the port. Keep the database and its journal files private.
 
-1. Browse the spotlight or search the twenty original prints. Tap a heart to save a favorite.
-2. Open Wild Olive, choose A3 and put two copies in your bag. The subtotal should be $96.
-3. Check out, register with a sample email, then enter a fictional delivery address.
-4. Place the order. Open **My orders**, sign out and sign back in to check that it persists.
+<details>
+<summary>API and studio operations</summary>
 
-Checkout records an order in USD with payment due on delivery. The studio reviews delivery details and handles printing, dispatch and collection manually. Online card processing, automatic email and carrier integrations are outside this build. Customers can cancel a received order before preparation starts. The bag and favorites belong to the current browser profile and are shared across sign-ins on that device. Order history is private to each account.
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/products` | Catalog with A4 base prices |
+| GET | `/api/me` | Current account |
+| POST | `/api/register`, `/api/login`, `/api/logout` | Account and session management |
+| GET, POST | `/api/orders` | Read order history or place an order |
+| POST | `/api/orders/:id/cancel` | Cancel an owned order while it is Received |
+| GET | `/healthz` | Check the database connection |
 
-[Catalog](docs/catalog.png) · [Product details](docs/detail.png) · [Checkout](docs/checkout.png) · [Order history](docs/orders.png) · [Mobile](docs/mobile.png)
+POST requests use JSON and the `X-Requested-With: folio` header. Checkout accepts a recipient, street address, city, region, country, optional postal code, request ID, and a list of product IDs, sizes, and quantities.
 
-## Product and visual direction
+The [studio tool](orders.js) uses the same SQLite file as the store. Run it from the project directory with the same `DB_PATH`. The following example uses order 12. The `show` command displays delivery details and should only run in a private terminal.
 
-Folio is for someone choosing artwork by color, subject and available wall space. The first screen puts a single print beside its story. The catalog then shows the full, uncropped composition. Size, dimensions and final price appear together to reduce guesswork. Warm paper tones, a vermilion star and Fraunces display type contrast with the practical DM Sans labels. All twenty SVG illustrations are generated locally with deterministic shapes in `prints.mjs`. Run `node prints.mjs` to rebuild them.
-
-## Architecture
-
-- Semantic HTML, CSS and browser JavaScript modules in `public/`. Hash links such as `#print/1` open a specific product. The browser stores favorite IDs and bag quantities locally.
-- Express serves the static files, bundled Lucide icons, Fontsource fonts and same-origin JSON API. `core.js` handles request limits, validation, accounts, salted scrypt hashes and seven-day HTTP-only sessions.
-- `server.js` initializes SQLite and seeds the catalog. Each order references a user and owns line items that snapshot the print, size, price and quantity. The server verifies sizes, computes prices and writes the order and lines in one transaction. A per-account request ID prevents a retry from duplicating an order.
-- The local file `folio.sqlite` and its journal are excluded from Git. Stop the server before copying the database for backup.
-
-| Route | Purpose |
-| --- | --- |
-| GET /api/products | Catalog with A4 base prices |
-| GET /api/me | Current account or null |
-| POST /api/register, /api/login, /api/logout | Account and session lifecycle |
-| POST /api/orders | Authenticated checkout with recipient, address, city, region, country, optional postal, requestId and items |
-| POST /api/orders/:id/cancel | Cancel an owned order with status Received |
-| GET /api/orders | Signed-in shopper's history |
-
-POST requests use JSON and the `X-Requested-With: folio` header.
-
-## Order management
-
-Run the following commands in a private terminal on the same machine as the database. Replace 12 with the actual order number. The show command displays customer details, so keep its output private.
-
-~~~sh
+```sh
 node orders.js list
 node orders.js show 12
 node orders.js set 12 Preparing
 node orders.js set 12 Dispatched
 node orders.js set 12 Delivered
-~~~
+```
 
-The list shows up to 100 recent orders. An operator can cancel a received or preparing order by setting its status to **Cancelled**. A dispatched order can become **Delivered** or **Returned**. Only mark it delivered after payment and handover. Older records created before this workflow are archived. Refresh My orders to see the latest status.
+</details>
 
-## Verification and deployment
+---
 
-`npm test` starts an isolated in-memory instance. It checks sign-in, duplicate accounts, invalid quantities, server pricing, repeat checkout, cross-account isolation and persistence across sessions.
-
-### Hosting configuration
-
-The app listens on 127.0.0.1 by default. Use Node 24 LTS. The local startup command is npm start. The health endpoint is GET /healthz.
-
-For a future [Render web service](https://render.com/docs/web-services), use npm ci as the build command, npm start as the start command and /healthz as the health path. Mount a [persistent disk](https://render.com/docs/disks) at /var/data before taking public traffic. Only files on the disk persist across redeployments. A free instance cannot preserve this SQLite database. Run one instance.
-
-| Variable | Hosted value |
-| --- | --- |
-| NODE_ENV | production |
-| HOST | 0.0.0.0 |
-| PORT | Assigned by host |
-| DB_PATH | /var/data/folio.sqlite |
-| PUBLIC_ORIGIN | The exact HTTPS origin without a path. On Render the app defaults to RENDER_EXTERNAL_URL. |
-| TRUST_PROXY | 1 only if the app is behind a single trusted proxy that sets forwarding headers. Otherwise leave unset. |
-
-Use HTTPS and start with a fresh database. Keep database files, customer or team data and credentials out of version control. Back up SQLite using a consistent database backup. Enable public registration only when you are ready to handle account data. Production mode requires an HTTPS origin and sets Secure, HttpOnly, SameSite=Strict session cookies. Configure ingress limits before opening the service to the public.
-
-Before accepting customers, confirm the delivery area, currency, pricing and fulfillment policy with the operator. The server never takes payment card details.
-
-### Assets
-
-All artwork is supplied with this repository. The local Lucide SVG sprite includes its license. Rebuild it with node icons.mjs after updating the icon list. Fonts are served locally from Fontsource.
+Built by [WebDesigner019](https://github.com/WebDesigner019) during the CodeAlpha Full Stack Development internship.
